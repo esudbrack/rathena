@@ -1039,6 +1039,7 @@ Body:
     Weight: 50
     Flags:
       BuyingStore: true
+      NoConsume: true
     Script: |
       itemskill "AL_TELEPORT",1;
   - Id: 602
@@ -8044,6 +8045,8 @@ Body:
     Type: Usable
     Buy: 2
     Weight: 10
+    Flags:
+      NoConsume: true
   - Id: 12495
     AegisName: E_Battle_Manual
     Name: E Battle Manual

@@ -279,7 +279,7 @@ static t_tick battle_calc_walkdelay(block_list& bl, int64 damage, int16 div_, t_
 	if (div_ == 0)
 		return 0;
 
-	t_tick delay = status_get_status_data(bl)->dmotion;	
+	t_tick delay = status_get_status_data(bl)->dmotion;
 
 	// Multi-hit skills mean higher delays
 	if (div_ > 1) {
@@ -1313,7 +1313,7 @@ bool battle_status_block_damage(block_list *src, block_list *target, status_chan
 		element = battle_get_magic_element(*d, *src, *target, skill_id, skill_lv);
 	else
 		element = battle_get_misc_element(*d, *src, *target, skill_id, skill_lv);
-	
+
 	switch( element ){
 		case ELE_NEUTRAL:
 			if( sc->getSCE( SC_IMMUNE_PROPERTY_NOTHING ) ){
@@ -1634,7 +1634,7 @@ bool battle_status_block_damage(block_list *src, block_list *target, status_chan
 			status_change_end(target, SC_BUNSINJYUTSU);
 		return false;
 	}
-	
+
 	if ((sce = sc->getSCE(SC_DAMAGE_HEAL))) {
 		if (damage > 0 && (flag & sce->val2)) {
 			int32 heal = static_cast<int32>( i64min( damage, INT32_MAX ) );
@@ -1966,13 +1966,13 @@ int64 battle_calc_damage(block_list *src,block_list *bl,struct Damage *d,int64 d
 			switch (skill_id) {
 				case HN_SHIELD_CHAIN_RUSH:
 				case HN_DOUBLEBOWLINGBASH:
-					damage += damage * 120 / 100; 
+					damage += damage * 120 / 100;
 					break;
 				case HN_MEGA_SONIC_BLOW:
 					damage *= 2;
 					break;
 				case HN_SPIRAL_PIERCE_MAX:
-					damage += damage * 130 / 100; 
+					damage += damage * 130 / 100;
 					break;
 			}
 		}
@@ -3035,8 +3035,8 @@ static bool is_attack_critical(struct Damage* wd, block_list *src, const block_l
 			if(pc_checkskill(sd,GS_CHAINACTION) && !skill_get_nk(GS_CHAINACTION,NK_CRITICAL)) //Chain Action
 				return false;
 
-			if(pc_checkskill(sd,TF_DOUBLE) && !skill_get_nk(TF_DOUBLE,NK_CRITICAL)) //Double Attack
-				return false;
+			//if(pc_checkskill(sd,TF_DOUBLE) && !skill_get_nk(TF_DOUBLE,NK_CRITICAL)) //Double Attack
+			//	return false;
 		}
 
 		const status_data* tstatus = status_get_status_data(*target);
@@ -4209,7 +4209,7 @@ static void battle_calc_skill_base_damage(struct Damage* wd, block_list *src,blo
 				if(sd->status.party_id && (skill=pc_checkskill(sd,TK_POWER)) > 0) {
 					if( (i = party_foreachsamemap(party_sub_count, sd, 0)) > 1 ) { // exclude the player himself [Inkfish]
 						// Reduce count by one (self) [Tydus1]
-						i -= 1; 
+						i -= 1;
 						ATK_ADDRATE(wd->damage, wd->damage2, 2*skill*i);
 					}
 				}
@@ -4469,6 +4469,28 @@ static int32 battle_calc_attack_skill_ratio(struct Damage* wd, block_list *src,b
 		skill->impl->calculateSkillRatio(wd, src, target, skill_lv, skillratio, 0);
 	}
 
+	// [Custom] Bônus percentual de dano por Esfera Espiritual ativa
+	if (sd && sd->spiritball > 0) {
+		switch (skill_id) {
+			case MO_COMBOFINISH:
+				skillratio += sd->spiritball * 5;  // +5% por esfera (até +25%)
+				break;
+			case CH_TIGERFIST:
+				skillratio += sd->spiritball * 9;  // +9% por esfera (até +45%)
+				break;
+			case CH_CHAINCRUSH:
+				skillratio += sd->spiritball * 15; // +15% por esfera (até +75%)
+				break;
+		}
+	}
+
+	// [Custom] Aura Ninja (SC_NEN) - Dobra (+100%) a porcentagem de dano das habilidades físicas
+	if (sc && sc->getSCE(SC_NEN)) {
+		if (skill_id >= NJ_SYURIKEN && skill_id <= NJ_ISSEN && skill_id != NJ_NEN) {
+			skillratio *= 2; // Dobra o ratio final da habilidade (ex: 300% vira 600%)
+		}
+	}
+
 	return skillratio;
 }
 
@@ -4521,6 +4543,19 @@ static int64 battle_calc_skill_constant_addition(struct Damage* wd, block_list *
 			break;
 #endif
 	}
+
+	// [Custom] Bônus de dano fixo (Flat) por Esfera Espiritual ativa
+	if (sd && sd->spiritball > 0) {
+		switch (skill_id) {
+			case MO_TRIPLEATTACK:
+				atk += sd->spiritball * 20; // +20 de dano fixo por esfera (até +100)
+				break;
+			case MO_CHAINCOMBO:
+				atk += sd->spiritball * 75; // +75 de dano fixo por esfera (até +375)
+				break;
+		}
+	}
+
 	return atk;
 }
 
@@ -5353,7 +5388,7 @@ void battle_do_reflect(int32 attack_type, struct Damage *wd, block_list* src, bl
 			if (!tsc->getSCE(SC_KYOMU) && !(tsc->getSCE(SC_DARKCROW) && (wd->flag&BF_SHORT))) //SC_KYOMU invalidates reflecting ability. SC_DARKCROW also does, but only for short weapon attack.
 				skill_castend_damage_id(target, src, NPC_MAXPAIN_ATK, sce->val1, tick, ((wd->flag & 1) ? wd->flag - 1 : wd->flag));
 		}
-		
+
 		// Calculate skill reflect damage separately
 		if ((ud && !ud->immune_attack) || !status_bl_has_mode(target, MD_SKILLIMMUNE))
 			rdamage = battle_calc_return_damage(target, src, &damage, wd->flag, skill_id,true);
@@ -5711,7 +5746,7 @@ static struct Damage battle_calc_weapon_attack(block_list *src, block_list *targ
 						wd.damage = sce->val3 * skill_lv / 10;
 				}
 			}
-			else 
+			else
 				wd.damage = 0;
 			break;
 	}
@@ -6276,6 +6311,20 @@ struct Damage battle_calc_magic_attack(block_list *src,block_list *target,uint16
 
 	battle_absorb_damage(target, &ad);
 
+	// [CUSTOM] [REBALANCEAMENTO NINJA] Aura Ninja (+100% Dano Mágico) ---
+	status_change *n_sc = status_get_sc(src);
+	if (n_sc && n_sc->getSCE(SC_NEN) && ((skill_id >= NJ_TOBIDOUGU && skill_id <= NJ_ISSEN) || (skill_id >= KO_YAMIKUMO && skill_id <= OB_AKAITSUKI))) {
+		ad.damage *= 2;
+	}
+
+	// [CUSTOM] [REBALANCEAMENTO NINJA] Crítico Mágico ---
+	if (sd && skill_get_nk(skill_id, NK_CRITICAL)) {
+		if (rnd() % 1000 < sd->battle_status.cri) {
+			ad.damage = ad.damage * 150 / 100; // Multiplica o dano mágico por 1.5x no Acerto Crítico
+			ad.type = DMG_CRITICAL;            // Envia o pacote de balão vermelho de crítico para o cliente
+		}
+	}
+
 	//battle_do_reflect(BF_MAGIC,&ad, src, target, skill_id, skill_lv); //WIP [lighta] Magic skill has own handler at skill_attack
 	return ad;
 }
@@ -6382,9 +6431,9 @@ struct Damage battle_calc_misc_attack(block_list *src,block_list *target,uint16 
 #ifdef RENEWAL
 				md.damage = skill_lv * 20 + skill * 6 + ((sstatus->agi / 2) *2) + ((sstatus->dex / 10) *2);
 #else
-				md.damage = (sstatus->dex / 10 + sstatus->int_ / 2 + skill * 3 + 40) * 2;
-				if(mflag > 1) //Autocasted Blitz
-					nk.set(NK_SPLASHSPLIT);
+				md.damage = (sstatus->dex / 10 + sstatus->agi / 2 + skill * 3 + 40) * 2;
+				// if(mflag > 1) //Autocasted Blitz
+				// 	nk.set(NK_SPLASHSPLIT);
 #endif
 				if (skill_id == SN_FALCONASSAULT) {
 					//Div fix of Blitzbeat
@@ -6587,8 +6636,8 @@ struct Damage battle_calc_misc_attack(block_list *src,block_list *target,uint16 
 			md.damage = 15000;
 			break;
 	}
-
-	if (nk[NK_SPLASHSPLIT]) { // Divide ATK among targets
+	// [CUSTOM] ADICIONADO  && skill_id != HW_NAPALMVULCAN
+	if (nk[NK_SPLASHSPLIT] && skill_id != HW_NAPALMVULCAN) { // Divide ATK among targets
 		if(mflag > 0)
 			md.damage /= mflag;
 		else
@@ -6698,6 +6747,19 @@ struct Damage battle_calc_misc_attack(block_list *src,block_list *target,uint16 
 
 	battle_do_reflect(BF_MISC,&md, src, target, skill_id, skill_lv); //WIP [lighta]
 
+	// --- [REBALANCEAMENTO NINJA] Aura Ninja (+100% Dano Misc) ---
+	if (ssc && ssc->getSCE(SC_NEN) && ((skill_id >= NJ_TOBIDOUGU && skill_id <= NJ_ISSEN) || (skill_id >= KO_YAMIKUMO && skill_id <= OB_AKAITSUKI))) {
+		md.damage *= 2;
+	}
+
+	// --- [REBALANCEAMENTO NINJA] Crítico Misc (exceto Arremessar Zeny) ---
+	if (sd && skill_id != NJ_ZENYNAGE && skill_get_nk(skill_id, NK_CRITICAL)) {
+		if (rnd() % 1000 < sd->battle_status.cri) {
+			md.damage = md.damage * 150 / 100; // Multiplica o dano por 1.5x no Acerto Crítico
+			md.type = DMG_CRITICAL;            // Envia o pacote de balão vermelho de crítico para o cliente
+		}
+	}
+
 	return md;
 }
 
@@ -6771,7 +6833,7 @@ struct Damage battle_calc_attack(int32 attack_type,block_list *bl,block_list *ta
 		d.dmotion = 0;
 		if(bl->type == BL_PC)
 			d.div_ = 1;
-		
+
 		status_change *tsc = status_get_sc(target);
 
 		// Weapon Blocking has the ability to trigger on ATK_MISS as well.
@@ -7265,11 +7327,7 @@ enum damage_lv battle_weapon_attack(block_list* src, block_list* target, t_tick 
 	}
 
 	if(sd && (skillv = pc_checkskill(sd,MO_TRIPLEATTACK)) > 0) {
-#ifdef RENEWAL
-		int32 triple_rate = 30; //Base Rate
-#else
-		int32 triple_rate = 30 - skillv; //Base Rate
-#endif
+		int32 triple_rate = 30 + skillv; //Base Rate
 
 		if (sc && sc->getSCE(SC_SKILLRATE_UP) && sc->getSCE(SC_SKILLRATE_UP)->val1 == MO_TRIPLEATTACK) {
 			triple_rate+= triple_rate*(sc->getSCE(SC_SKILLRATE_UP)->val2)/100;

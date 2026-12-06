@@ -1,0 +1,85 @@
+//====================================================================
+// Purificador de Minérios (Enriched Oridecon & Enriched Elunium)
+// Localização: prt_in,58,60 (ao lado do Hollgrehenn em Prontera)
+//====================================================================
+
+prt_in,62,71,4	script	Purificador de Minérios	813,{
+	.@npc_name$ = "^0055FF[Purificador de Minérios]^000000";
+
+	mes .@npc_name$;
+	mes "Olá, aventureiro! Eu domino a técnica secreta de purificação avançada de minérios.";
+	mes "Posso condensar seus minérios comuns em versões ^FF0000Enriquecidas^000000.";
+	next;
+	mes .@npc_name$;
+	mes "Cada purificação custa ^0000FF500.000 Zeny^000000 e exige:";
+	mes "• ^77777720x Oridecon^000000 -> ^0088001x Enriched Oridecon^000000";
+	mes "• ^77777720x Elunium^000000 -> ^0088001x Enriched Elunium^000000";
+	next;
+
+	switch(select("Purificar Oridecon (Enriched Oridecon):Purificar Elunium (Enriched Elunium):Cancelar")) {
+		case 1:
+			.@req_item = 984;   // Oridecon
+			.@rew_item = 7620;  // Enriched Oridecon
+			break;
+		case 2:
+			.@req_item = 985;   // Elunium
+			.@rew_item = 7619;  // Enriched Elunium
+			break;
+		case 3:
+			mes .@npc_name$;
+			mes "Volte quando precisar refinar seus equipamentos com segurança!";
+			close;
+	}
+
+	.@req_amount = 20;
+	.@zeny_cost = 500000;
+
+	mes .@npc_name$;
+	mes "Quantos ^008800" + getitemname(.@rew_item) + "^000000 você deseja criar?";
+	mes "^777777(Digite 0 para cancelar)^000000";
+	next;
+
+	input .@qtd;
+	if (.@qtd <= 0) {
+		mes .@npc_name$;
+		mes "Tudo bem, operacão cancelada.";
+		close;
+	}
+
+	.@total_items = .@req_amount * .@qtd;
+	.@total_zeny = .@zeny_cost * .@qtd;
+
+	// Verificação de Zeny
+	if (Zeny < .@total_zeny) {
+		mes .@npc_name$;
+		mes "Você não tem Zeny suficiente.";
+		mes "Necessário: ^FF0000" + F_InsertComma(.@total_zeny) + " Zeny^000000.";
+		close;
+	}
+
+	// Verificação de Minérios
+	if (countitem(.@req_item) < .@total_items) {
+		mes .@npc_name$;
+		mes "Você não tem minérios suficientes.";
+		mes "Necessário: ^FF0000" + .@total_items + "x " + getitemname(.@req_item) + "^000000.";
+		close;
+	}
+
+	// Verificação de Peso / Espaço no inventário
+	if (!checkweight(.@rew_item, .@qtd)) {
+		mes .@npc_name$;
+		mes "Você está carregando peso demais ou sem espaço no inventário para receber os itens.";
+		close;
+	}
+
+	// Executa a troca
+	Zeny -= .@total_zeny;
+	delitem .@req_item, .@total_items;
+	getitem .@rew_item, .@qtd;
+
+	specialeffect2 EF_REFINEOK;
+	mes .@npc_name$;
+	mes "Purificação concluída com sucesso!";
+	mes "Aqui está: ^008800" + .@qtd + "x " + getitemname(.@rew_item) + "^000000.";
+	close;
+}

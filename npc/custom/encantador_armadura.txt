@@ -1,0 +1,111 @@
+//====================================================================
+// Encantador de Armaduras (Atributos +1 a +3)
+// Localização: prontera,165,165,4
+//====================================================================
+
+prontera,165,165,4	script	Encantador de Armaduras	4218,{
+	.@npc_name$ = "^0055FF[Encantador de Armaduras]^000000";
+
+	mes .@npc_name$;
+	mes "Olá, aventureiro! Eu posso imbuir a sua ^0000FFArmadura equipada^000000 com o poder das Pedras de Atributo.";
+	mes "^777777• Preserva refinamento e cartas já equipadas.";
+	mes "• O encantamento é aplicado no 4º slot (substitui encantamento anterior).^000000";
+	next;
+
+	// Verifica se há uma armadura equipada
+	if (!getequipisequiped(EQI_ARMOR)) {
+		mes .@npc_name$;
+		mes "Você precisa estar com uma ^FF0000Armadura equipada^000000 para receber o encantamento!";
+		close;
+	}
+
+	.@armor_id = getequipid(EQI_ARMOR);
+	.@refine = getequiprefinerycnt(EQI_ARMOR);
+	.@card0 = getequipcardid(EQI_ARMOR, 0);
+	.@card1 = getequipcardid(EQI_ARMOR, 1);
+	.@card2 = getequipcardid(EQI_ARMOR, 2);
+	.@card3 = getequipcardid(EQI_ARMOR, 3); // Slot atual de encantamento
+
+	mes .@npc_name$;
+	mes "Armadura selecionada:";
+	mes "^008800+" + .@refine + " " + getitemname(.@armor_id) + "^000000";
+	if (.@card3 > 0) {
+		mes "Encantamento atual: ^FF6600" + getitemname(.@card3) + "^000000";
+	} else {
+		mes "Encantamento atual: ^777777Nenhum^000000";
+	}
+	next;
+
+	mes .@npc_name$;
+	mes "Escolha o nível de encantamento desejado:";
+	next;
+
+	switch(select(
+		"Aleatório +1 ou +2 (250.000 Zeny)",
+		"Aleatório +2 (500.000 Zeny)",
+		"Aleatório +2 ou +3 (1.000.000 Zeny)",
+		"Aleatório +3 (3.000.000 Zeny)",
+		"Cancelar"
+	)) {
+		case 1:
+			.@cost = 250000;
+			.@tier = 1; // +1 ou +2
+			break;
+		case 2:
+			.@cost = 500000;
+			.@tier = 2; // +2 fixo
+			break;
+		case 3:
+			.@cost = 1000000;
+			.@tier = 3; // +2 ou +3
+			break;
+		case 4:
+			.@cost = 3000000;
+			.@tier = 4; // +3 fixo
+			break;
+		case 5:
+			mes .@npc_name$;
+			mes "Volte quando quiser fortalecer sua armadura!";
+			close;
+	}
+
+	// Verifica Zeny
+	if (Zeny < .@cost) {
+		mes .@npc_name$;
+		mes "Você não possui Zeny suficiente.";
+		mes "Custo necessário: ^FF0000" + F_InsertComma(.@cost) + " Zeny^000000.";
+		close;
+	}
+
+	// Evita risco de duplicar se o jogador tiver duas armaduras idênticas no inventário
+	if (countitem(.@armor_id) > 1) {
+		mes .@npc_name$;
+		mes "Por segurança, guarde as cópias extras de ^0000FF" + getitemname(.@armor_id) + "^000000 no armazém antes de encantar.";
+		close;
+	}
+
+	// Define o nível do bônus (+1, +2 ou +3) conforme o pacote escolhido
+	switch(.@tier) {
+		case 1: .@bonus_lv = rand(1, 2); break; // +1 ou +2
+		case 2: .@bonus_lv = 2;          break; // +2
+		case 3: .@bonus_lv = rand(2, 3); break; // +2 ou +3
+		case 4: .@bonus_lv = 3;          break; // +3
+	}
+
+	// Sorteia o atributo (0=STR, 1=INT, 2=DEX, 3=AGI, 4=VIT, 5=LUK)
+	// Base IDs no rAthena: STR(4700), INT(4710), DEX(4720), AGI(4730), VIT(4740), LUK(4750)
+	.@stat_group = rand(0, 5);
+	.@enchant_id = 4700 + (.@stat_group * 10) + (.@bonus_lv - 1);
+
+	// Cobra o Zeny e aplica o encantamento no Slot 4
+	Zeny -= .@cost;
+	delequip EQI_ARMOR;
+	getitem2 .@armor_id, 1, 1, .@refine, 0, .@card0, .@card1, .@card2, .@enchant_id;
+	equip .@armor_id;
+
+	specialeffect2 EF_REFINEOK;
+	mes .@npc_name$;
+	mes "Encantamento concluído com sucesso!";
+	mes "Sua armadura recebeu: ^008800" + getitemname(.@enchant_id) + "^000000!";
+	close;
+}

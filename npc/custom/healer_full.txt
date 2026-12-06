@@ -1,0 +1,129 @@
+//===== rAthena Script =======================================
+//= Healer Completa (Cura + Buffs + Músicas + Soul Link)
+//============================================================
+
+prontera,150,185,4	script	Curandeira Suprema	4_F_VALKYRIE,{
+
+	// --- 1. CURA HP / SP E REMOVE STATUS NEGATIVOS ---
+	sc_end SC_STONE;
+	sc_end SC_FREEZE;
+	sc_end SC_STUN;
+	sc_end SC_SLEEP;
+	sc_end SC_POISON;
+	sc_end SC_CURSE;
+	sc_end SC_SILENCE;
+	sc_end SC_CONFUSION;
+	sc_end SC_BLIND;
+	sc_end SC_BLEEDING;
+	sc_end SC_HALLUCINATION;
+
+	// Duração dos buffs em milissegundos (600000 = 10 minutos)
+	.@time = 600000;
+
+	// --- 2. BUFFS DE SACERDOTE / SUMO ---
+	skilleffect 34,0; sc_start SC_BLESSING,.@time,10;       // Bênção Nv. 10
+	skilleffect 29,0; sc_start SC_INCREASEAGI,.@time,10;    // Aumentar Agilidade Nv. 10
+	skilleffect 361,0; sc_start SC_ASSUMPTIO,.@time,5;      // Assumptio Nv. 5
+	// skilleffect 73,0; sc_start SC_KYRIE,120000,10;          // Kyrie Eleison Nv. 10
+	skilleffect 75,0; sc_start SC_GLORIA,.@time,5;          // Glória Nv. 5
+	skilleffect 74,0; sc_start SC_MAGNIFICAT,.@time,5;      // Magnificat Nv. 5
+	skilleffect 66,0; sc_start SC_IMPOSITIO,.@time,5;       // Impositio Manus Nv. 5
+	skilleffect 67,0; sc_start SC_SUFFRAGIUM,.@time,3;      // Suffragium Nv. 3
+	skilleffect 33,0; sc_start SC_ANGELUS,.@time,10;        // Angelus Nv. 10
+
+	// --- 3. BUFFS EXTRAS ÚTEIS (Ferreiro / Alquimista / Outros) ---
+	skilleffect 112,0; sc_start SC_WEAPONPERFECTION,.@time,10; // Manejo Perfeito Nv. 10
+	skilleffect 113,0; sc_start SC_OVERTHRUST,.@time,5;        // Força Violenta Nv. 5
+	skilleffect 114,0; sc_start SC_MAXIMIZEPOWER,.@time,5;     // Maximizar Poder Nv. 5
+	skilleffect 499,0; sc_start SC_ASPDPOTION2,900000,0;       // Throw Berserk Potion (+20% ASPD)
+	skilleffect 234,0; sc_start SC_CP_WEAPON,.@time,5;         // Revestir Arma Nv. 5
+	skilleffect 235,0; sc_start SC_CP_SHIELD,.@time,5;         // Revestir Escudo Nv. 5
+	skilleffect 236,0; sc_start SC_CP_ARMOR,.@time,5;          // Revestir Armadura Nv. 5
+	skilleffect 237,0; sc_start SC_CP_HELM,.@time,5;           // Revestir Elmo Nv. 5
+	// --- 7. ASURA STRIKE NV. 3 TEMPORÁRIO PARA QUALQUER CLASSE ---
+	// Ativa Fúria Interior (obrigatório para conseguir conjurar o Asura no Pre-Renewal)
+	// sc_start SC_EXPLOSIONSPIRITS, .@time, 5;
+	addspiritball 5, 60000000000;                  // Dá as 5 esferas de uma vez com 10 min de duração
+
+	// Concede Punho Supremo de Asura Nv. 3 na aba Misc da árvore de habilidades (some ao relogar)
+	// skill "MO_EXTREMITYFIST", 3;
+
+	// --- 4. MÚSICAS E DANÇAS (BARDO / ODALISCA) ---
+	// // Aplica os efeitos diretos dos status das músicas principais
+	// sc_start SC_ASSNCROS, .@time, 200;
+
+	// //sc_start4 SC_ASSNCROS, .@time, 10, 150, 0, 0;      // Crepúsculo Sangrento (val1=Nv 10, val2=150 AGI simulada)
+	// sc_start SC_POEMBRAGI,.@time,10;        // Poema de Bragi (Reduz Cast/Delay)
+	// //sc_start SC_ASSNCROS,.@time,10;         // Crepúsculo Sangrento (ASPD)
+	// sc_start4 SC_APPLEIDUN, .@time, 10, 150, 0, 0;     // Maçãs de Idun (val1=Nv 10, val2=VIT)
+	// //sc_start SC_APPLEIDUN,.@time,10;        // Maçãs de Idun (HP Máx)
+	// sc_start SC_FORTUNE,.@time,10;          // Beijo da Sorte (Crítico)
+	// sc_start SC_SERVICE4U,.@time,10;    // Serviço para Você (SP Máx / Custo SP)
+	// sc_start SC_HUMMING,.@time,10;          // Sibilo (Precisão)
+
+	// // Poema de Bragi (Poem of Bragi)
+	// // val1: Nível (10) | val2: Redução de Conjuração Variável % (30%) | val3: Redução de Pós-Conjuração % (50%)
+	// sc_start4 SC_POEMBRAGI, .@time, 10, 30, 50, 0;
+
+	// // Crepúsculo Sangrento (Assassin Cross of Sunset)
+	// // val1: Nível (10) | val2: Bônus de ASPD % (20%)
+	// sc_start4 SC_ASSNCROS, .@time, 10, 20, 0, 0;
+
+	// // Maçãs de Idun (A Poem of Netherworld / Apple of Idun)
+	// // val1: Nível (10) | val2: Bônus de HP Máximo % (25%) | val3: Recuperação de HP a cada 6s (100)
+	// sc_start4 SC_APPLEIDUN, .@time, 10, 25, 100, 0;
+
+	// // Assovio (A Whistle)
+	// // val1: Nível (10) | val2: Esquiva FLEE (+20) | val3: Esquiva Perfeita (+10)
+	// sc_start4 SC_WHISTLE, .@time, 10, 20, 10, 0;
+
+	// // Sibilo / Dança do Ventre (Humming)
+	// // val1: Nível (10) | val2: Bônus de Precisão HIT (+30)
+	// sc_start4 SC_HUMMING, .@time, 10, 30, 0, 0;
+
+	// // Beijo da Sorte (Fortune's Kiss)
+	// // val1: Nível (10) | val2: Bônus de Taxa Crítica (+20)
+	// sc_start4 SC_FORTUNE, .@time, 10, 20, 0, 0;
+
+	// // Dança Cigana (Service for You)
+	// // val1: Nível (10) | val2: Bônus de SP Máximo % (25%) | val3: Redução de Custo de SP % (30%)
+	// sc_start4 SC_SERVICE4U, .@time, 10, 25, 30, 0;
+
+	percentheal 100,100;
+
+	// --- 5. SOUL LINK (ESPÍRITO DA CLASSE AUTOMÁTICO) ---
+	switch (BaseJob) {
+		case Job_Alchemist:     .@spirit = 445; break;
+		case Job_Monk:          .@spirit = 447; break;
+		case Job_Star_Gladiator:.@spirit = 448; break;
+		case Job_Sage:          .@spirit = 449; break;
+		case Job_Crusader:      .@spirit = 450; break;
+		case Job_SuperNovice:   .@spirit = 451; break;
+		case Job_Knight:        .@spirit = 452; break;
+		case Job_Wizard:        .@spirit = 453; break;
+		case Job_Priest:        .@spirit = 454; break;
+		case Job_Bard:
+		case Job_Dancer:        .@spirit = 455; break;
+		case Job_Rogue:         .@spirit = 456; break;
+		case Job_Assassin:      .@spirit = 457; break;
+		case Job_Blacksmith:    .@spirit = 458; break;
+		case Job_Hunter:        .@spirit = 460; break;
+		case Job_Soul_Linker:   .@spirit = 461; break;
+		default:
+			if (Upper == 1 && BaseLevel < 70)
+				.@spirit = 494; // Espírito dos Transcendentais (se for Transclasse < 70)
+			break;
+	}
+
+	if (.@spirit > 0) {
+		skilleffect .@spirit,0;
+		sc_start4 SC_SPIRIT,.@time,5,.@spirit,0,0;
+	}
+
+	// Efeito visual de conclusão
+	specialeffect2 EF_HEAL2;
+	specialeffect2 EF_BLESSING;
+	specialeffect2 EF_INCAGILITY;
+	dispbottom "Você foi curado e recebeu todos os buffs, músicas e Espírito da sua classe!";
+	end;
+}

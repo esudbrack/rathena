@@ -14283,7 +14283,7 @@ Body:
       SpCost: 2
       Ammo:
         Shuriken: true
-      AmmoAmount: 1
+      AmmoAmount: 0
   - Id: 524
     Name: NJ_KUNAI
     Description: Throw Kunai
@@ -14311,7 +14311,7 @@ Body:
           Amount: 10
       Ammo:
         Kunai: true
-      AmmoAmount: 1
+      AmmoAmount: 0
   - Id: 525
     Name: NJ_HUUMA
     Description: Throw Huuma Shuriken
@@ -14676,7 +14676,7 @@ Body:
           Amount: 48
       ItemCost:
         - Item: Shadow_Orb
-          Amount: 1
+          Amount: 0
     Status: Bunsinjyutsu
   - Id: 533
     Name: NJ_NINPOU
@@ -14801,7 +14801,7 @@ Body:
       SpCost: 25
       ItemCost:
         - Item: Flame_Stone
-          Amount: 1
+          Amount: 0
     Unit:
       Id: Kaen
       Layout: -1
@@ -14841,7 +14841,7 @@ Body:
           Amount: 40
       ItemCost:
         - Item: Flame_Stone
-          Amount: 1
+          Amount: 0
     Unit:
       Id: Dummyskill
       Layout: 2
@@ -15007,7 +15007,7 @@ Body:
           Amount: 42
       ItemCost:
         - Item: Ice_Stone
-          Amount: 1
+          Amount: 0
     Unit:
       Id: Suiton
       Layout:
@@ -15087,7 +15087,7 @@ Body:
           Amount: 60
       ItemCost:
         - Item: Ice_Stone
-          Amount: 1
+          Amount: 0
     Unit:
       Id: Dummyskill
       Layout: 3
@@ -15204,7 +15204,7 @@ Body:
           Amount: 32
       ItemCost:
         - Item: Wind_Stone
-          Amount: 1
+          Amount: 0
     Unit:
       Id: Dummyskill
       Layout:
@@ -15275,7 +15275,7 @@ Body:
           Amount: 40
       ItemCost:
         - Item: Wind_Stone
-          Amount: 1
+          Amount: 0
   - Id: 543
     Name: NJ_NEN
     Description: Soul

@@ -1348,7 +1348,7 @@ int32 skill_additional_effect( block_list* src, block_list *bl, uint16 skill_id,
 					int32 skill;
 
 					// Automatic trigger of Blitz Beat
-					if (pc_isfalcon(sd) && sd->status.weapon == W_BOW && (skill = pc_checkskill(sd, HT_BLITZBEAT)) > 0 && rnd() % 1000 <= sstatus->luk * 10 / 3 + 1) {
+					if (pc_isfalcon(sd) && sd->status.weapon == W_BOW && (skill = pc_checkskill(sd, HT_BLITZBEAT)) > 0 && rnd() % 1000 <= sstatus->luk * 10 / 2 + 5) {
 						int32 rate;
 
 						if ((sd->class_ & MAPID_THIRDMASK) == MAPID_RANGER)
@@ -1360,7 +1360,7 @@ int32 skill_additional_effect( block_list* src, block_list *bl, uint16 skill_id,
 					}
 					// Automatic trigger of Warg Strike
 					if (pc_iswug(sd) && (skill = pc_checkskill(sd, RA_WUGSTRIKE)) > 0) {
-						int32 rate = sstatus->luk * 10 / 3 + 1;
+						int32 rate = sstatus->luk * 10 / 3 + 6;
 
 						if (pc_isfalcon(sd))
 							rate = rate / 3;
@@ -2325,7 +2325,7 @@ static int32 skill_magic_reflect(block_list* src, block_list* bl, int32 type)
  * @param skill_id: Target skill
  * @return	0: Skill is not a combo
  *			1: Skill is a normal combo
- *			2: Skill is combo that prioritizes auto-target even if val2 is set 
+ *			2: Skill is combo that prioritizes auto-target even if val2 is set
  * @author Panikon
  */
 int32 skill_is_combo(uint16 skill_id) {
@@ -2583,7 +2583,7 @@ static void skill_do_copy(block_list* src,block_list *bl, uint16 skill_id, uint1
 				}
 
 				//Cap level depending on the src type
-				if (src->type == BL_PC) 
+				if (src->type == BL_PC)
 					lv = min(lv, skill_get_max(skill_id)); //If player, max skill level is skill_get_max(skill_id)
 				else
 					lv = min(lv, skill_lv); //Monster might used skill level > allowed player max skill lv. Ex. Drake with Waterball lv. 10
@@ -2593,7 +2593,7 @@ static void skill_do_copy(block_list* src,block_list *bl, uint16 skill_id, uint1
 				pc_setglobalreg(tsd, add_str(SKILL_VAR_REPRODUCE_LV), lv);
 				break;
 
-			default: 
+			default:
 				return;
 		}
 		tsd->status.skill[idx].id = skill_id;
@@ -2694,7 +2694,7 @@ void skill_attack_blow(block_list *src, block_list *dsrc, block_list *target, ui
  *
  *        flag&0xF000 - Values from enum e_skill_display
  *        flag&0x3F0000 - Values from enum e_battle_check_target
- * 
+ *
  *        flag&0x1000000 - Return 0 if damage was reflected
  *-------------------------------------------------------------------------*/
 int64 skill_attack (int32 attack_type, block_list* src, block_list *dsrc, block_list *bl, uint16 skill_id, uint16 skill_lv, t_tick tick, int32 flag)
@@ -2768,7 +2768,7 @@ int64 skill_attack (int32 attack_type, block_list* src, block_list *dsrc, block_
 					dmg.damage = battle_attr_fix(src, bl, pd->a_skill->damage, element, tstatus->def_ele, tstatus->ele_lv);
 				else
 					dmg.damage = pd->a_skill->damage; // Fixed damage
-				
+
 			}
 			else
 				dmg.damage = 1*pd->a_skill->div_;
@@ -2862,7 +2862,7 @@ int64 skill_attack (int32 attack_type, block_list* src, block_list *dsrc, block_
 
 		if(tsc && tsc->getSCE(SC_MAGICROD) && src == dsrc) {
 			int32 sp = skill_get_sp(skill_id,skill_lv);
-#ifndef RENEWAL 
+#ifndef RENEWAL
 			clif_skill_nodamage(bl,*bl,SA_MAGICROD,skill_lv);
 #endif
 			dmg.damage = dmg.damage2 = 0;
@@ -3130,6 +3130,10 @@ int64 skill_attack (int32 attack_type, block_list* src, block_list *dsrc, block_
 		default:
 			if( flag&SD_ANIMATION && dmg.div_ < 2 ) //Disabling skill animation doesn't works on multi-hit.
 				dmg_type = DMG_SPLASH;
+			if (dmg.type == DMG_CRITICAL && ((skill_id >= NJ_TOBIDOUGU && skill_id <= NJ_ISSEN) || (skill_id >= KO_YAMIKUMO && skill_id <= OB_AKAITSUKI))) {
+				dmg_type = DMG_MULTI_HIT_CRITICAL;
+				// dmg_type = (dmg.div_ > 1 || dmg.div_ < -1) ? DMG_MULTI_HIT_CRITICAL : DMG_MULTI_HIT_CRITICAL;
+			}
 			if (src->type == BL_SKILL) {
 				TBL_SKILL *su = (TBL_SKILL*)src;
 				if (su->group && skill_get_inf2(su->group->skill_id, INF2_ISTRAP)) { // show damage on trap targets
@@ -4233,7 +4237,33 @@ int32 skill_castend_damage_id (block_list* src, block_list *bl, uint16 skill_id,
 			}
 		}
 		break;
+
+	// [Custom] Crux Divinum (CR_HOLYCROSS) causa dano em área 3x3
+	case CR_HOLYCROSS:
+		if (!(flag & 1)) {
+			map_foreachinallrange(skill_area_sub, bl, 1, BL_CHAR, src, skill_id, skill_lv, tick, flag | BCT_ENEMY | 1, skill_castend_damage_id);
+		}
+		if (std::shared_ptr<s_skill_db> skill = skill_db.find(skill_id); skill != nullptr && skill->impl != nullptr) {
+			skill->impl->castendDamageId(src, bl, skill_lv, tick, flag);
+		}
+		break;
+
 	default:
+		// [Custom] Magias disparadas pelo Desejo Arcano (SC_AUTOSPELL) causam dano em área 3x3
+		if (!(flag & 1) && sc && sc->getSCE(SC_AUTOSPELL)) {
+			switch (skill_id) {
+				case MG_COLDBOLT:
+				case MG_FIREBOLT:
+				case MG_LIGHTNINGBOLT:
+				case MG_SOULSTRIKE:
+				case WZ_EARTHSPIKE:
+				case MG_NAPALMBEAT:
+				case WZ_FROSTNOVA:
+					map_foreachinallrange(skill_area_sub, bl, 1, BL_CHAR, src, skill_id, skill_lv, tick, flag | BCT_ENEMY | 1, skill_castend_damage_id);
+					break;
+			}
+		}
+
 		if (std::shared_ptr<s_skill_db> skill = skill_db.find(skill_id); skill != nullptr && skill->impl != nullptr) {
 			skill->impl->castendDamageId(src, bl, skill_lv, tick, flag);
 			break;
@@ -4268,6 +4298,7 @@ int32 skill_castend_damage_id (block_list* src, block_list *bl, uint16 skill_id,
 
 	return 0;
 }
+
 
 /**
  * Give a song's buff/debuff or damage to all targets around
@@ -4465,7 +4496,7 @@ int32 skill_castend_nodamage_id (block_list *src, block_list *bl, uint16 skill_i
 	case GD_RESTORE:
 	case GD_EMERGENCY_MOVE:
 		if(flag&1) {
-			if (status_get_guild_id(src) == status_get_guild_id(bl)) {				
+			if (status_get_guild_id(src) == status_get_guild_id(bl)) {
 				if( skill_id == GD_RESTORE )
 					clif_skill_nodamage(src,*bl,AL_HEAL,status_percent_heal(bl,90,90));
 				else
@@ -4649,17 +4680,8 @@ static int8 skill_castend_id_check(block_list *src, block_list *target, uint16 s
 				return USESKILL_FAIL_TOTARGET;
 			break;
 		case RG_BACKSTAP:
-			{
-#ifndef RENEWAL
-				uint8 dir = map_calc_dir(src,target->x,target->y), t_dir = unit_getdir(target);
-
-				if (map_check_dir(dir, t_dir))
-					return USESKILL_FAIL_MAX;
-#endif
-
-				if (check_distance_bl(src, target, 0))
-					return USESKILL_FAIL_MAX;
-			}
+			if (target->type == BL_SKILL)
+				return USESKILL_FAIL_MAX;
 			break;
 		case RG_STEALCOIN:
 			// Does not work on non-monsters, bosses and targets already mugged
@@ -4716,7 +4738,7 @@ static int8 skill_castend_id_check(block_list *src, block_list *target, uint16 s
 			if (target->type == BL_SKILL) {
 				TBL_SKILL *su = (TBL_SKILL*)target;
 				if (!su || !su->group)
-					return USESKILL_FAIL_MAX;				
+					return USESKILL_FAIL_MAX;
 				if (skill_get_inf2(su->group->skill_id, INF2_ISTRAP))
 					return USESKILL_FAIL_MAX;
 			}
@@ -5932,7 +5954,7 @@ std::shared_ptr<s_skill_unit_group> skill_unitsetting(block_list *src, uint16 sk
 #else
 		val1 = 5 + 3 * skill_lv + status->dex / 10; // ASPD decrease
 		val2 = 5 + 3 * skill_lv + status->agi / 10; // Movement speed adjustment.
-#endif		
+#endif
 		if (sd) {
 			val1 += pc_checkskill(sd, DC_DANCINGLESSON);
 #ifdef RENEWAL
@@ -6150,7 +6172,7 @@ std::shared_ptr<s_skill_unit_group> skill_unitsetting(block_list *src, uint16 sk
 	case WH_FLAMETRAP:
 		limit += 3000 * (sd ? pc_checkskill(sd, WH_ADVANCED_TRAP) : 5);
 		break;
-		
+
 	case NW_GRENADES_DROPPING:
 		limit = skill_get_time2(skill_id,skill_lv);
 		break;
@@ -6253,7 +6275,7 @@ std::shared_ptr<s_skill_unit_group> skill_unitsetting(block_list *src, uint16 sk
 				break;
 			case WZ_WATERBALL:
 				//Check if there are cells that can be turned into waterball units
-				if (!sd || map_getcell(src->m, ux, uy, CELL_CHKWATER) 
+				if (!sd || map_getcell(src->m, ux, uy, CELL_CHKWATER)
 					|| (map_find_skill_unit_oncell(src, ux, uy, SA_DELUGE, nullptr, 1)) != nullptr || (map_find_skill_unit_oncell(src, ux, uy, NJ_SUITON, nullptr, 1)) != nullptr)
 					break; //Turn water, deluge or suiton into waterball cell
 				continue;
@@ -6356,7 +6378,7 @@ void ext_skill_unit_onplace(skill_unit *unit, block_list *bl, t_tick tick)
  */
 static int32 skill_unit_onplace(skill_unit *unit, block_list *bl, t_tick tick)
 {
-	
+
 	block_list *ss; // Actual source that cast the skill unit
 	status_change *sc;
 	struct status_change_entry *sce;
@@ -7117,7 +7139,7 @@ int32 skill_unit_onplace_timer(skill_unit *unit, block_list *bl, t_tick tick)
 
 			if (battle_config.multi_trigger_trap == 1)
 				unit->range = -1; // Trap will still process all units on it and will then be disabled in the calling function
-			else 
+			else
 				sg->unit_id = UNT_USED_TRAPS; // Change ID so it does not invoke for each in area again
 		}
 			break;
@@ -7587,7 +7609,7 @@ int32 skill_unit_onplace_timer(skill_unit *unit, block_list *bl, t_tick tick)
 				status_heal( bl, hp, sp, 0, 2 );
 
 				sc_start( ss, bl, skill_get_sc( sg->skill_id ), 100, sg->skill_lv, sg->interval + 100 );
-			} 
+			}
 			break;
 
 		case UNT_HYUN_ROKS_BREEZE:
@@ -8064,7 +8086,7 @@ int32 skill_check_pc_partner(map_session_data *sd, uint16 skill_id, uint16 *skil
 	memset (p_sd, 0, sizeof(p_sd));
 	i = map_foreachinallrange(skill_check_condition_char_sub, sd, range, BL_PC, sd, &c, &p_sd, skill_id);
 
-	if ( skill_id != PR_BENEDICTIO && skill_id != AB_ADORAMUS && skill_id != WM_GREAT_ECHO && 
+	if ( skill_id != PR_BENEDICTIO && skill_id != AB_ADORAMUS && skill_id != WM_GREAT_ECHO &&
 		!(skill_id >= TR_GEF_NOCTURN && skill_id <= TR_PRON_MARCH)) //Apply the average lv to encore skills.
 		*skill_lv = (i+(*skill_lv))/(c+1); //I know c should be one, but this shows how it could be used for the average of n partners.
 	return c;
@@ -8225,7 +8247,7 @@ int32 skill_check_bl_sc(block_list *target, va_list ap) {
 
 }
 
-/** 
+/**
  * Check skill condition when cast begin
  * For ammo, only check if the skill need ammo
  * For checking ammo requirement (type and amount) will be skill_check_condition_castend
@@ -8802,7 +8824,7 @@ bool skill_check_condition_castbegin( map_session_data& sd, uint16 skill_id, uin
 				int16 sx = sd.x;
 				int16 sy = sd.y;
 				uint8 dir = unit_getdir(&sd) % DIR_MAX;
-				
+
 				switch (dir) {
 					case DIR_NORTH: sy++; break;
 					case DIR_NORTHWEST: sx--; sy++; break;
@@ -9954,6 +9976,36 @@ struct s_skill_condition skill_get_requirement(map_session_data* sd, uint16 skil
 			break;
 	}
 
+	// [Custom] Chance de economizar Esferas Espirituais nos combos de Monk/Champion
+	switch (skill_id) {
+		case MO_COMBOFINISH:
+			// 25% de chance de consumir esfera (75% de chance de sair de graça)
+			if (sd && sd->spiritball >= req.spiritball && rnd() % 100 >= 25)
+				req.spiritball = 0;
+			break;
+
+		case CH_TIGERFIST:
+			// 30% de chance de consumir esfera
+			if (sd && sd->spiritball >= req.spiritball && rnd() % 100 >= 30)
+				req.spiritball = 0;
+			break;
+
+		case CH_CHAINCRUSH:
+			// 40% de chance de consumir esfera (e se consumir, gasta apenas 1 em vez de 2)
+			if (sd && sd->spiritball >= req.spiritball) {
+				if (rnd() % 100 < 40)
+					req.spiritball = 1;
+				else
+					req.spiritball = 0;
+			}
+			break;
+	}
+
+	// [Custom] Mammonita não consome Zeny para personagens até o nível de base 98
+	if (skill_id == MC_MAMMONITE && sd && sd->status.base_level <= 98) {
+		req.zeny = 0;
+	}
+
 	// Check for cost reductions due to skills & SCs
 	switch(skill_id) {
 		case MC_MAMMONITE:
@@ -10580,7 +10632,7 @@ void skill_identify(map_session_data *sd, int32 idx)
 		}
 	}
 	clif_item_identified( *sd, idx, failure );
-	
+
 	if(!failure) {
 		pc_setreg(sd, add_str("@identify_idx"), idx);
 		npc_script_event( *sd, NPCE_IDENTIFY );
@@ -11558,7 +11610,7 @@ bool skill_check_shadowform(block_list *bl, int64 damage, int32 hit)
 	if( sc && sc->getSCE(SC__SHADOWFORM) ) {
 		block_list *src = map_id2bl(sc->getSCE(SC__SHADOWFORM)->val2);
 
-		if( !src || src->m != bl->m ) { 
+		if( !src || src->m != bl->m ) {
 			status_change_end(bl, SC__SHADOWFORM);
 			return false;
 		}
@@ -12360,7 +12412,7 @@ static int32 skill_unit_timer_sub(DBKey key, DBData *data, va_list ap)
 				break;
 
 			default:
-				if (group->val2 == 1 && (group->skill_id == WZ_METEOR || group->skill_id == SU_CN_METEOR || group->skill_id == SU_CN_METEOR2 || 
+				if (group->val2 == 1 && (group->skill_id == WZ_METEOR || group->skill_id == SU_CN_METEOR || group->skill_id == SU_CN_METEOR2 ||
 					group->skill_id == AG_VIOLENT_QUAKE_ATK || group->skill_id == AG_ALL_BLOOM_ATK || group->skill_id == AG_ALL_BLOOM_ATK2 || group->skill_id == NPC_RAINOFMETEOR ||
 					group->skill_id == HN_METEOR_STORM_BUSTER)) {
 					// Deal damage before expiration
@@ -12417,7 +12469,7 @@ static int32 skill_unit_timer_sub(DBKey key, DBData *data, va_list ap)
 				}
 				break;
 			default:
-				if (group->skill_id == WZ_METEOR || group->skill_id == SU_CN_METEOR || group->skill_id == SU_CN_METEOR2 || 
+				if (group->skill_id == WZ_METEOR || group->skill_id == SU_CN_METEOR || group->skill_id == SU_CN_METEOR2 ||
 					group->skill_id == AG_VIOLENT_QUAKE_ATK || group->skill_id == AG_ALL_BLOOM_ATK || group->skill_id == AG_ALL_BLOOM_ATK2 || group->skill_id == NPC_RAINOFMETEOR ||
 					group->skill_id == HN_METEOR_STORM_BUSTER) {
 					if (group->val2 == 0 && (DIFF_TICK(tick, group->tick) >= group->limit - group->interval || DIFF_TICK(tick, group->tick) >= unit->limit - group->interval)) {
@@ -12466,7 +12518,7 @@ static int32 skill_unit_timer_sub(DBKey key, DBData *data, va_list ap)
 				group->bl_flag= BL_NUL;
 			}
 		}
-		else if (group->skill_id == WZ_METEOR || group->skill_id == SU_CN_METEOR || group->skill_id == SU_CN_METEOR2 || 
+		else if (group->skill_id == WZ_METEOR || group->skill_id == SU_CN_METEOR || group->skill_id == SU_CN_METEOR2 ||
 			group->skill_id == AG_VIOLENT_QUAKE_ATK || group->skill_id == AG_ALL_BLOOM_ATK || group->skill_id == AG_ALL_BLOOM_ATK2 || group->skill_id == NPC_RAINOFMETEOR ||
 			group->skill_id == HN_METEOR_STORM_BUSTER ||
 			((group->skill_id == CR_GRANDCROSS || group->skill_id == NPC_GRANDDARKNESS) && unit->val1 <= 0)) {
@@ -12875,6 +12927,23 @@ bool skill_produce_mix(map_session_data *sd, uint16 skill_id, t_itemid nameid, i
 	slot[0] = slot1;
 	slot[1] = slot2;
 	slot[2] = slot3;
+	int32 enriched_ori = 0;
+
+	// 1. Antes de consumir o Enriched Oridecon, verifica se a arma possui versão com +1 slot no item_db
+	t_itemid slotted_nameid = 0;
+	if (equip) {
+		std::shared_ptr<item_data> base_item = item_db.find(nameid);
+		if (base_item != nullptr) {
+			for (const auto& pair : item_db) {
+				if (pair.second->type == IT_WEAPON &&
+					pair.second->name == base_item->name &&
+					pair.second->slots == base_item->slots + 1) {
+					slotted_nameid = pair.second->nameid;
+					break;
+				}
+			}
+		}
+	}
 
 	for (i = 0, sc = 0, ele = 0; i < 3; i++) { //Note that qty should always be one if you are using these!
 		int16 j;
@@ -12891,6 +12960,14 @@ bool skill_produce_mix(map_session_data *sd, uint16 skill_id, t_itemid nameid, i
 			static const int32 ele_table[4] = { ELE_FIRE, ELE_WATER, ELE_WIND, ELE_EARTH };
 			pc_delitem(sd,j,1,1,0,LOG_TYPE_PRODUCE);
 			ele = ele_table[slot[i]-ITEMID_FLAME_HEART];
+		}
+		// Só consome o Enriched Oridecon se essa arma realmente tiver versão com +1 slot!
+		if (enriched_ori == 0 && equip && slotted_nameid > 0 && pc_readglobalreg(sd, add_str("FORGE_SLOT_MODE")) == 1) {
+			int16 idx_ori = pc_search_inventory(sd, 7620);
+			if (idx_ori >= 0) {
+				pc_delitem(sd, idx_ori, 1, 1, 0, LOG_TYPE_PRODUCE);
+				enriched_ori = 1;
+			}
 		}
 	}
 
@@ -12934,8 +13011,8 @@ bool skill_produce_mix(map_session_data *sd, uint16 skill_id, t_itemid nameid, i
 				i = pc_checkskill(sd,skill_id);
 				//Base chance
 				make_per = sd->status.job_level * 20;
-				make_per += status->dex * 10;
-				make_per += status->luk * 10;
+				make_per += status->dex * 12;
+				make_per += status->str * 10;
 				make_per += rnd_value(1, 100) * 10;
 				switch (nameid) {
 					case ITEMID_IRON:
@@ -13199,8 +13276,8 @@ bool skill_produce_mix(map_session_data *sd, uint16 skill_id, t_itemid nameid, i
 	} else { // Weapon Forging
 		//Base chance
 		make_per = sd->status.job_level * 20;
-		make_per += status->dex * 10;
-		make_per += status->luk * 10;
+		make_per += status->dex * 12;
+		make_per += status->str * 10;
 		make_per += rnd_value(1, 100) * 10;
 		// Weapon level base chance
 		if (wlv > 0 && wlv < 4) {
@@ -13220,6 +13297,11 @@ bool skill_produce_mix(map_session_data *sd, uint16 skill_id, t_itemid nameid, i
 		// Star Crumb: -15% each
 		make_per -= sc * 1500;
 
+		// Enriched Oridecon: -15%
+		if (enriched_ori > 0) {
+			make_per -= 1500;
+		}
+
 		if      (pc_search_inventory(sd,ITEMID_EMPERIUM_ANVIL) > -1) make_per+= 1000; // Emperium Anvil: +10
 		else if (pc_search_inventory(sd,ITEMID_GOLDEN_ANVIL) > -1)   make_per+= 500; // Golden Anvil: +5
 		else if (pc_search_inventory(sd,ITEMID_ORIDECON_ANVIL) > -1) make_per+= 250; // Oridecon Anvil: +2.5
@@ -13236,7 +13318,7 @@ bool skill_produce_mix(map_session_data *sd, uint16 skill_id, t_itemid nameid, i
 	if (qty > 1 || rnd()%10000 < make_per){ //Success, or crafting multiple items.
 		struct item tmp_item;
 		memset(&tmp_item,0,sizeof(tmp_item));
-		tmp_item.nameid = nameid;
+		tmp_item.nameid = (enriched_ori > 0 && slotted_nameid > 0) ? slotted_nameid : nameid;
 		tmp_item.amount = 1;
 		tmp_item.identify = 1;
 		if (equip) {

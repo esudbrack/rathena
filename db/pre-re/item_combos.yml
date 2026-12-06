@@ -1147,6 +1147,14 @@ Body:
     Script: |
       bonus bMaxSP,20;
       bonus bMaxHPRate,5;
+  - Combos:
+      - Combo:
+          - Falconer_Flute
+          - Falconer_Claw
+          - Falconer_Glove
+    Script: |
+      bonus2 bAddRace,RC_Human,2;
+      bonus2 bAddJob,Job_Hunter,1;
       bonus bHit,10;
       bonus2 bAddSize,Size_Large,30;
       autobonus "{ bonus bAspdRate,100; }",1,7000,BF_WEAPON,"{ specialeffect2 EF_POTION_BERSERK; }";
